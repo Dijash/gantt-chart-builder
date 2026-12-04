@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ChevronDown,
   ChevronRight,
@@ -25,6 +25,9 @@ interface TaskTableProps {
   onWidthChange: (width: number) => void;
   scrollRef: React.RefObject<HTMLDivElement | null>;
   onScroll: () => void;
+  selectedTaskId: string | null;
+  onSelectTask: (taskId: string | null) => void;
+  onFocusTask: (taskId: string) => void;
   onOpenContextMenu: (taskId: string, x: number, y: number) => void;
   onAddItem: (type: TaskType) => void;
   onAddChildTask: (parentIndex: number) => void;
@@ -46,8 +49,11 @@ interface DropIndicator {
 interface TaskRowProps {
   row: TreeRow;
   visibleIndex: number;
+  isSelected: boolean;
   dropIndicator: DropIndicator | null;
   dragSubtreeRange: [number, number] | null;
+  onSelectTask: (taskId: string) => void;
+  onFocusTask: (taskId: string) => void;
   onOpenContextMenu: (taskId: string, x: number, y: number) => void;
   onAddChildTask: (parentIndex: number) => void;
   onUpdateTask: (id: string, patch: Partial<GanttTask>) => void;
@@ -65,8 +71,11 @@ const MAX_WIDTH = 1040;
 const TaskRow: React.FC<TaskRowProps> = ({
   row,
   visibleIndex,
+  isSelected,
   dropIndicator,
   dragSubtreeRange,
+  onSelectTask,
+  onFocusTask,
   onOpenContextMenu,
   onAddChildTask,
   onUpdateTask,
@@ -84,6 +93,13 @@ const TaskRow: React.FC<TaskRowProps> = ({
   const [editingEnd, setEditingEnd] = useState(false);
   const [editingProgress, setEditingProgress] = useState(false);
   const [dateError, setDateError] = useState<string | null>(null);
+  const rowRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (isSelected) {
+      rowRef.current?.scrollIntoView({ block: 'nearest' });
+    }
+  }, [isSelected]);
 
   useEffect(() => {
     if (!dateError) return;
@@ -134,7 +150,11 @@ const TaskRow: React.FC<TaskRowProps> = ({
   const isPhase = task.type === 'phase';
   const isMilestone = task.type === 'milestone';
   const isSummary = isPhase || hasChildren;
-  const rowBg = visibleIndex % 2 === 0 ? 'bg-white' : 'bg-slate-50/70';
+  const rowBg = isSelected
+    ? 'bg-[#eff6ff]'
+    : visibleIndex % 2 === 0
+      ? 'bg-white hover:bg-indigo-50/40'
+      : 'bg-slate-50/70 hover:bg-indigo-50/40';
 
   const isBeingDragged =
     dragSubtreeRange !== null &&
@@ -153,9 +173,13 @@ const TaskRow: React.FC<TaskRowProps> = ({
 
   return (
     <div
+      ref={rowRef}
       draggable
+      onMouseDown={() => onSelectTask(task.id)}
+      onDoubleClick={() => onFocusTask(task.id)}
       onContextMenu={(e) => {
         e.preventDefault();
+        onSelectTask(task.id);
         onOpenContextMenu(task.id, e.clientX, e.clientY);
       }}
       onDragStart={(e) => {
@@ -184,12 +208,18 @@ const TaskRow: React.FC<TaskRowProps> = ({
         }
       }}
       style={{ height: 36 }}
-      className={`group relative box-border flex items-center border-b border-slate-200 text-[11px] hover:bg-indigo-50/40 ${rowBg} ${
-        isBeingDragged ? 'opacity-45' : ''
-      } ${isDropBefore ? 'border-t-2 border-t-indigo-500' : ''} ${
-        isDropAfter ? 'border-b-2 border-b-indigo-500' : ''
-      }`}
+      className={`group relative box-border flex items-center border-b text-[11px] ${rowBg} ${
+        isSelected
+          ? 'border-t border-t-[#bfdbfe] border-b-[#bfdbfe]'
+          : 'border-slate-200'
+      } ${isBeingDragged ? 'opacity-45' : ''} ${
+        isDropBefore ? 'border-t-2 border-t-indigo-500' : ''
+      } ${isDropAfter ? 'border-b-2 border-b-indigo-500' : ''}`}
     >
+      {/* 3px Left Edge Accent Bar on Selected Row */}
+      {isSelected && (
+        <div className="pointer-events-none absolute bottom-0 left-0 top-0 z-10 w-[3px] bg-[#2563eb]" />
+      )}
       {/* Dedicated Drag Handle Column (28px) */}
       <div className="flex h-full w-[28px] shrink-0 items-center justify-center border-r border-slate-200">
         <span
@@ -266,11 +296,13 @@ const TaskRow: React.FC<TaskRowProps> = ({
               setEditingTitle(true);
             }}
             className={`min-w-0 flex-1 cursor-text truncate px-0.5 py-0.5 ${
-              isSummary
-                ? 'font-semibold text-slate-900'
-                : isMilestone
-                  ? 'font-medium italic text-slate-800'
-                  : 'font-medium text-slate-800'
+              isSelected
+                ? 'font-semibold text-[#0f172a]'
+                : isSummary
+                  ? 'font-semibold text-slate-900'
+                  : isMilestone
+                    ? 'font-medium italic text-slate-800'
+                    : 'font-medium text-slate-800'
             }`}
           >
             {task.title}
@@ -407,6 +439,9 @@ export const TaskTable: React.FC<TaskTableProps> = ({
   onWidthChange,
   scrollRef,
   onScroll,
+  selectedTaskId,
+  onSelectTask,
+  onFocusTask,
   onOpenContextMenu,
   onAddItem,
   onAddChildTask,
@@ -521,8 +556,11 @@ export const TaskTable: React.FC<TaskTableProps> = ({
               key={row.task.id}
               row={row}
               visibleIndex={visibleIdx}
+              isSelected={selectedTaskId === row.task.id}
               dropIndicator={dropIndicator}
               dragSubtreeRange={dragSubtreeRange}
+              onSelectTask={onSelectTask}
+              onFocusTask={onFocusTask}
               onOpenContextMenu={onOpenContextMenu}
               onAddChildTask={onAddChildTask}
               onUpdateTask={onUpdateTask}

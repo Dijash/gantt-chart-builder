@@ -129,11 +129,10 @@ export const Toolbar: React.FC<ToolbarProps> = ({
               type="button"
               onClick={() => setShowMeta((v) => !v)}
               title="Project metadata"
-              className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-xs font-medium transition ${
-                showMeta
-                  ? 'border-indigo-300 bg-indigo-50 text-indigo-700'
-                  : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
-              }`}
+              className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-xs font-medium transition ${showMeta
+                ? 'border-indigo-300 bg-indigo-50 text-indigo-700'
+                : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                }`}
             >
               <Info className="h-3.5 w-3.5" />
               <span>Metadata</span>
@@ -180,11 +179,10 @@ export const Toolbar: React.FC<ToolbarProps> = ({
               onClick={onToggleBarLabels}
               aria-pressed={showBarLabels}
               title="Toggle timeline bar labels On/Off"
-              className={`inline-flex items-center gap-1 rounded-md border px-2.5 py-1.5 text-xs font-medium transition ${
-                showBarLabels
-                  ? 'border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100/70'
-                  : 'border-slate-200 bg-white text-slate-500 hover:bg-slate-50'
-              }`}
+              className={`inline-flex items-center gap-1 rounded-md border px-2.5 py-1.5 text-xs font-medium transition ${showBarLabels
+                ? 'border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100/70'
+                : 'border-slate-200 bg-white text-slate-500 hover:bg-slate-50'
+                }`}
             >
               <Tag className="h-3.5 w-3.5" />
               <span>Bar Labels</span>
@@ -208,11 +206,10 @@ export const Toolbar: React.FC<ToolbarProps> = ({
                   key={level}
                   type="button"
                   onClick={() => setZoom(level)}
-                  className={`rounded px-2.5 py-1 text-xs font-medium capitalize transition ${
-                    project.metadata.zoom === level
-                      ? 'bg-white text-slate-900 shadow-2xs'
-                      : 'text-slate-600 hover:text-slate-900'
-                  }`}
+                  className={`rounded px-2.5 py-1 text-xs font-medium capitalize transition ${project.metadata.zoom === level
+                    ? 'bg-white text-slate-900 shadow-2xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                    }`}
                 >
                   {level}
                 </button>

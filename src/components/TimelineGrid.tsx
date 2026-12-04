@@ -13,6 +13,9 @@ interface TimelineGridProps {
   tasks: GanttTask[];
   zoom: TimelineZoom;
   showBarLabels: boolean;
+  selectedTaskId: string | null;
+  onSelectTask: (taskId: string | null) => void;
+  focusTaskRequest: { taskId: string; seq: number } | null;
   scrollRef: React.RefObject<HTMLDivElement | null>;
   onScroll: () => void;
   onUpdateTaskDates: (id: string, startDate: string, endDate: string) => void;
@@ -88,6 +91,9 @@ export const TimelineGrid: React.FC<TimelineGridProps> = ({
   tasks,
   zoom,
   showBarLabels,
+  selectedTaskId,
+  onSelectTask,
+  focusTaskRequest,
   scrollRef,
   onScroll,
   onUpdateTaskDates,
@@ -455,6 +461,7 @@ export const TimelineGrid: React.FC<TimelineGridProps> = ({
   const handleContainerMouseDown = (e: React.MouseEvent) => {
     if (e.button !== 0) return;
     setSelectedDep(null);
+    onSelectTask(null);
     const el = scrollRef.current;
     if (!el) return;
     panRef.current = {
@@ -474,6 +481,7 @@ export const TimelineGrid: React.FC<TimelineGridProps> = ({
     if (e.button !== 0) return;
     e.preventDefault();
     e.stopPropagation();
+    onSelectTask(task.id);
     lastClientXRef.current = e.clientX;
     const initial: DragState = {
       taskId: task.id,
@@ -547,6 +555,17 @@ export const TimelineGrid: React.FC<TimelineGridProps> = ({
     });
     return map;
   }, [visibleRows, drag, rangeStart, dayWidth]);
+
+  // Double-clicking a row in TaskTable smoothly centers that task's bar horizontally
+  useEffect(() => {
+    if (!focusTaskRequest) return;
+    const el = scrollRef.current;
+    const geom = barPositions.get(focusTaskRequest.taskId);
+    if (!el || !geom) return;
+    const barCenterX = (geom.left + geom.right) / 2;
+    const targetLeft = Math.max(0, barCenterX - el.clientWidth / 2);
+    el.scrollTo({ left: targetLeft, behavior: 'smooth' });
+  }, [focusTaskRequest, barPositions, scrollRef]);
 
   // Row-gap orthogonal routing: strictly centered Y and gridline-gap routing when overlapping
   const dependencyPaths = useMemo(() => {
@@ -705,6 +724,7 @@ export const TimelineGrid: React.FC<TimelineGridProps> = ({
                 const geom = barPositions.get(task.id);
                 const showDots =
                   hoveredTaskId === task.id || linkDrag !== null;
+                const isSelected = selectedTaskId === task.id;
 
                 return (
                   <div
@@ -715,8 +735,15 @@ export const TimelineGrid: React.FC<TimelineGridProps> = ({
                         prev === task.id ? null : prev
                       )
                     }
-                    style={{ height: ROW_HEIGHT }}
-                    className={`relative box-border flex items-center border-b border-[#edf2f7] ${rowBg}`}
+                    style={{
+                      height: ROW_HEIGHT,
+                      backgroundColor: isSelected
+                        ? 'rgba(37, 99, 235, 0.06)'
+                        : undefined,
+                    }}
+                    className={`relative box-border flex items-center border-b border-[#edf2f7] ${
+                      isSelected ? '' : rowBg
+                    }`}
                   >
                     {/* Summary Bracket (Phase or Parent with children: 6px bar + 5px end-caps) */}
                     {isSummary && (
@@ -726,11 +753,18 @@ export const TimelineGrid: React.FC<TimelineGridProps> = ({
                         onContextMenu={(e) => {
                           e.preventDefault();
                           e.stopPropagation();
+                          onSelectTask(task.id);
                           onOpenContextMenu(task.id, e.clientX, e.clientY);
                         }}
                         title={`${task.title} (Phase)\n${startStr} → ${endStr} (${durationDays}d)`}
-                        style={{ left: leftPx, width: widthPx }}
-                        className={`group/bar relative z-10 flex h-4 cursor-pointer items-start ${
+                        style={{
+                          left: leftPx,
+                          width: widthPx,
+                          boxShadow: isSelected
+                            ? '0 0 0 2px #2563eb'
+                            : undefined,
+                        }}
+                        className={`group/bar relative z-10 flex h-4 cursor-pointer items-start rounded-xs ${
                           isDragging ? 'z-30 opacity-90' : ''
                         }`}
                       >
@@ -791,6 +825,7 @@ export const TimelineGrid: React.FC<TimelineGridProps> = ({
                         onContextMenu={(e) => {
                           e.preventDefault();
                           e.stopPropagation();
+                          onSelectTask(task.id);
                           onOpenContextMenu(task.id, e.clientX, e.clientY);
                         }}
                         title={`${task.title} (Milestone)\n${startStr}`}
@@ -800,7 +835,12 @@ export const TimelineGrid: React.FC<TimelineGridProps> = ({
                       >
                         <div
                           className="h-3.5 w-3.5 rotate-45 border border-white shadow-xs"
-                          style={{ backgroundColor: task.color }}
+                          style={{
+                            backgroundColor: task.color,
+                            boxShadow: isSelected
+                              ? '0 0 0 2px #2563eb'
+                              : undefined,
+                          }}
                         />
                         {showBarLabels && (
                           <span
@@ -827,6 +867,7 @@ export const TimelineGrid: React.FC<TimelineGridProps> = ({
                           onContextMenu={(e) => {
                             e.preventDefault();
                             e.stopPropagation();
+                            onSelectTask(task.id);
                             onOpenContextMenu(task.id, e.clientX, e.clientY);
                           }}
                           title={`${task.title}\n${startStr} → ${endStr} (${durationDays}d) · ${task.progress}%`}
@@ -835,6 +876,9 @@ export const TimelineGrid: React.FC<TimelineGridProps> = ({
                             width: widthPx,
                             backgroundColor: `${task.color}30`,
                             borderColor: task.color,
+                            boxShadow: isSelected
+                              ? '0 0 0 2px #2563eb'
+                              : undefined,
                           }}
                           className={`group/bar absolute z-10 flex h-[18px] cursor-pointer items-center overflow-hidden rounded-[3px] border shadow-2xs transition-shadow ${
                             isDragging
